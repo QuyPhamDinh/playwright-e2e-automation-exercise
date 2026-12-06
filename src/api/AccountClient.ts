@@ -111,6 +111,14 @@ function formData(account: Account): Record<string, string> {
   return { ...account };
 }
 
+function assertAccountDeleted(body: AccountResponse): void {
+  if (body.responseCode !== 200 || body.message !== 'Account deleted!') {
+    throw new Error(
+      `Account deletion failed: responseCode ${body.responseCode}, message "${body.message}"`,
+    );
+  }
+}
+
 export class AccountClient extends BaseApiClient {
   constructor(request: APIRequestContext) {
     super(request);
@@ -228,8 +236,7 @@ export class AccountClient extends BaseApiClient {
       'DELETE deleteAccount',
       isAccountResponse,
     );
-    expect(body.responseCode, 'account deletion application response code').toBe(200);
-    expect(body.message, 'account deletion message').toBe('Account deleted!');
+    assertAccountDeleted(body);
     return body;
   }
 
@@ -249,8 +256,7 @@ export class AccountClient extends BaseApiClient {
     if (body.responseCode === 404) {
       return 'not-found';
     }
-    expect(body.responseCode, 'account deletion application response code').toBe(200);
-    expect(body.message, 'account deletion message').toBe('Account deleted!');
+    assertAccountDeleted(body);
     return 'deleted';
   }
 }

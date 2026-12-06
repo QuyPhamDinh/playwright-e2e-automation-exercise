@@ -5,9 +5,9 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
-    "test:api": "playwright test --project=api --grep @api",
+    "test:api": "playwright test --project=api",
     "test:ui": "playwright test --project=chromium --project=firefox --project=webkit",
-    "test:integrated": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:integrated": "playwright test --project=api --project=chromium --project=firefox --project=webkit",
     "test:smoke": "playwright test --grep @smoke",
     "test:regression": "playwright test --project=api --project=chromium --grep @regression",
     "test:cross-browser": "playwright test --project=chromium --project=firefox --project=webkit --grep @cross-browser",

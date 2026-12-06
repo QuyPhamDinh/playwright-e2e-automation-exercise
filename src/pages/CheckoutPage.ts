@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { type CatalogProduct } from '../data/catalog';
 import { BasePage } from './BasePage';
+import { expectLineItem as assertLineItem } from './cartLineItem';
 
 export class CheckoutPage extends BasePage {
   readonly productRows: Locator;
@@ -15,6 +17,10 @@ export class CheckoutPage extends BasePage {
 
   productRow(name: string): Locator {
     return this.productRows.filter({ hasText: name });
+  }
+
+  async expectLineItem(product: CatalogProduct, quantity: number): Promise<void> {
+    await assertLineItem(this.productRow(product.name), product, quantity);
   }
 
   async expectLoaded(): Promise<void> {

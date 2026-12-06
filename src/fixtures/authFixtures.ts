@@ -1,13 +1,22 @@
-import { expect, mergeTests, type BrowserContext } from '@playwright/test';
+import {
+  expect,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+  type WorkerInfo,
+} from '@playwright/test';
 import { AccountClient, AccountCreationError, type Account } from '../api/AccountClient';
 import { env } from '../config/env';
 import { buildAccount } from '../data/accountFactory';
+import { CartPage } from '../pages/CartPage';
+import { LoginPage } from '../pages/LoginPage';
 import { pageFixtures } from './pageFixtures';
-import { apiFixtures } from './apiFixtures';
 import { blockThirdPartyAds } from '../utils/network';
 
 type AuthTestFixtures = {
   account: Account;
+  authenticatedPage: Page;
+  cleanCart: void;
 };
 
 type AuthWorkerFixtures = {
@@ -15,14 +24,65 @@ type AuthWorkerFixtures = {
   authenticatedStorageState: Awaited<ReturnType<BrowserContext['storageState']>>;
 };
 
-const composedFixtures = mergeTests(apiFixtures, pageFixtures);
+function getContextOptions(projectUse: WorkerInfo['project']['use']): BrowserContextOptions {
+  return {
+    baseURL: projectUse.baseURL,
+    viewport: projectUse.viewport,
+    deviceScaleFactor: projectUse.deviceScaleFactor,
+    isMobile: projectUse.isMobile,
+    hasTouch: projectUse.hasTouch,
+    userAgent: projectUse.userAgent,
+    locale: projectUse.locale,
+    timezoneId: projectUse.timezoneId,
+    colorScheme: projectUse.colorScheme,
+    reducedMotion: projectUse.reducedMotion,
+    forcedColors: projectUse.forcedColors,
+    contrast: projectUse.contrast,
+    permissions: projectUse.permissions,
+    ignoreHTTPSErrors: projectUse.ignoreHTTPSErrors,
+    javaScriptEnabled: projectUse.javaScriptEnabled,
+    serviceWorkers: projectUse.serviceWorkers,
+  };
+}
 
-export const authFixtures = composedFixtures.extend<AuthTestFixtures, AuthWorkerFixtures>({
+export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixtures>({
   account: async ({ workerAccount }, use) => use(workerAccount),
 
   storageState: async ({ authenticatedStorageState }, use) => {
     await use(authenticatedStorageState);
   },
+
+  authenticatedPage: [async ({ page, loginPage, workerAccount }, use) => {
+    await loginPage.goto();
+    if (!(await loginPage.loggedInAs.isVisible())) {
+      await loginPage.login(workerAccount.email, workerAccount.password);
+    }
+    await loginPage.expectLoggedInAs(workerAccount.name);
+    await loginPage.expectLogoutVisible();
+    await use(page);
+  }, { auto: true }],
+
+  cleanCart: [async ({ authenticatedPage, cartPage }, use, testInfo) => {
+    const clearCart = async (): Promise<void> => {
+      await cartPage.goto();
+      await cartPage.clear();
+    };
+
+    await clearCart();
+    try {
+      await use();
+    } finally {
+      try {
+        await clearCart();
+      } catch (error: unknown) {
+        const cleanupError = error instanceof Error ? error : new Error(String(error));
+        console.error(`Authenticated cart cleanup failed: ${cleanupError.message}`);
+        if (testInfo.status === 'passed') {
+          throw cleanupError;
+        }
+      }
+    }
+  }, { auto: true }],
 
   workerAccount: [async ({ playwright }, use) => {
     const request = await playwright.request.newContext({
@@ -57,14 +117,8 @@ export const authFixtures = composedFixtures.extend<AuthTestFixtures, AuthWorker
     }
   }, { scope: 'worker' }],
 
-  authenticatedStorageState: [async ({ browser, workerAccount }, use) => {
-    const context = await browser.newContext({
-      baseURL: env.uiBaseUrl,
-      viewport: { width: 1280, height: 720 },
-      locale: 'en-US',
-      timezoneId: 'America/Los_Angeles',
-      colorScheme: 'light',
-    });
+  authenticatedStorageState: [async ({ browser, workerAccount }, use, workerInfo) => {
+    const context = await browser.newContext(getContextOptions(workerInfo.project.use));
 
     try {
       const page = await context.newPage();

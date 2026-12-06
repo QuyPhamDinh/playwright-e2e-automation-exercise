@@ -89,10 +89,11 @@ export abstract class BaseApiClient {
     send: () => Promise<APIResponse>,
     operation: string,
     isPayload: JsonGuard<T>,
+    expectedStatus = 200,
     onNetworkError?: (error: unknown) => void,
   ): Promise<T> {
     const response = await this.retryRequest(send, operation, onNetworkError);
-    await this.requireStatus(response, 200, operation);
+    await this.requireStatus(response, expectedStatus, operation);
     return this.parseJson(response, operation, isPayload);
   }
 }
