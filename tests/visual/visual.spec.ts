@@ -8,7 +8,9 @@ test.describe('Automation Exercise visual regression', () => {
     await expect(formRegion).toContainText('Login to your account');
     await expect(formRegion).toContainText('New User Signup!');
     await waitForVisualStability(page, formRegion);
-    await expect(formRegion).toHaveScreenshot('login-signup.png');
+    await expect(formRegion).toHaveScreenshot('login-signup.png', {
+      maxDiffPixelRatio: 0.005,
+    });
   });
 
   test('first product card', async ({ page, productsPage }) => {

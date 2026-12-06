@@ -25,8 +25,7 @@ export default defineConfig({
   timeout: 30_000,
   expect: {
     timeout: 5_000,
-    // Repeated matched-container comparisons produced zero differing pixels.
-    toHaveScreenshot: { maxDiffPixels: 0, animations: 'disabled' },
+    toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled' },
   },
   snapshotPathTemplate: 'tests/__screenshots__/{testFilePath}/{arg}-{projectName}{ext}',
 

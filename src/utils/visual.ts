@@ -7,27 +7,26 @@ export async function waitForVisualStability(page: Page, target: Locator): Promi
     await document.fonts.ready;
   });
 
-  const getBrokenImages = async (): Promise<string[]> =>
+  const getUnloadedImages = async (): Promise<string[]> =>
     target.locator('img').evaluateAll((images) =>
       images
         .filter((image): image is HTMLImageElement => image instanceof HTMLImageElement)
         .filter((image) => !image.complete || image.naturalWidth === 0)
-        .map((image) => image.currentSrc || image.src),
+        .map((image) => image.currentSrc || image.src || '<image without src>'),
     );
 
-  const imageLoadOptions = {
-    timeout: 10_000,
-    intervals: [250, 500, 1_000] as number[],
+  const waitForImages = async (): Promise<string[]> => {
+    const deadline = Date.now() + 10_000;
+    let unloadedImages = await getUnloadedImages();
+    while (unloadedImages.length > 0 && Date.now() < deadline) {
+      await page.waitForTimeout(250);
+      unloadedImages = await getUnloadedImages();
+    }
+    return unloadedImages;
   };
 
-  try {
-    await expect
-      .poll(getBrokenImages, {
-        message: 'Expected all images inside visual target to load',
-        ...imageLoadOptions,
-      })
-      .toEqual([]);
-  } catch (error: unknown) {
+  let unloadedImages = await waitForImages();
+  if (unloadedImages.length > 0) {
     await target.locator('img').evaluateAll((images) => {
       for (const image of images) {
         if (
@@ -40,12 +39,10 @@ export async function waitForVisualStability(page: Page, target: Locator): Promi
         }
       }
     });
+    unloadedImages = await waitForImages();
+  }
 
-    await expect
-      .poll(getBrokenImages, {
-        message: 'Expected all images inside visual target to load after one retry',
-        ...imageLoadOptions,
-      })
-      .toEqual([]);
+  if (unloadedImages.length > 0) {
+    throw new Error(`Images did not load successfully: ${unloadedImages.join(', ')}`);
   }
 }
