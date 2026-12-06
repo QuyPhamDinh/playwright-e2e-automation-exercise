@@ -18,7 +18,10 @@ export abstract class BasePage {
         continue;
       }
 
-      const status = response?.status();
+      if (!response) {
+        throw new Error(`Navigation to "${path}" did not return a document response`);
+      }
+      const status = response.status();
       if (status !== undefined && status >= 500 && attempt < maxAttempts) {
         await this.page.waitForTimeout(1000);
         continue;

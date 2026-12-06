@@ -49,6 +49,20 @@ export type UserDetailResponse = {
   user: UserDetails;
 };
 
+export class AccountCreationError extends Error {
+  constructor(
+    message: string,
+    readonly cleanupRequired: boolean,
+    cause?: unknown,
+  ) {
+    super(message);
+    this.name = 'AccountCreationError';
+    if (cause !== undefined) {
+      this.cause = cause;
+    }
+  }
+}
+
 function isAccountResponse(value: unknown): value is AccountResponse {
   return (
     typeof value === 'object' &&
@@ -103,8 +117,10 @@ async function withRetry(
       if (!TRANSIENT_STATUSES.has(response.status()) || attempt === maxAttempts) {
         return response;
       }
+      const body = (await response.text()).slice(0, 200);
       console.warn(
-        `${operation} returned HTTP ${response.status()} (attempt ${attempt}/${maxAttempts}); retrying...`,
+        `${operation} returned HTTP ${response.status()} (attempt ${attempt}/${maxAttempts}); ` +
+          `body: ${body}; retrying...`,
       );
     } catch (error: unknown) {
       lastError = error;
@@ -151,9 +167,15 @@ async function request200(
   operation: string,
 ): Promise<APIResponse> {
   const response = await withRetry(send, operation);
+  return expectStatus200(response, operation);
+}
+
+async function expectStatus200(response: APIResponse, operation: string): Promise<APIResponse> {
   if (response.status() !== 200) {
+    const body = (await response.text()).slice(0, 200);
+    console.error(`${operation} failed with HTTP ${response.status()}: ${body}`);
     throw new Error(
-      `${operation} failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
+      `${operation} failed with HTTP ${response.status()}: ${body}`,
     );
   }
   return response;
@@ -163,18 +185,71 @@ export class AccountClient {
   constructor(private readonly request: APIRequestContext) {}
 
   async create(account: Account): Promise<AccountResponse> {
-    const body = await this.createAttempt(account);
-    expect(body.responseCode, 'account creation application response code').toBe(201);
-    expect(body.message, 'account creation message').toBe('User created!');
+    let result: { body: AccountResponse; cleanupRequired: boolean };
+    try {
+      result = await this.createAttemptWithState(account);
+    } catch (error: unknown) {
+      if (error instanceof AccountCreationError) {
+        throw error;
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      throw new AccountCreationError(`Account creation failed: ${message}`, true, error);
+    }
+
+    const { body, cleanupRequired } = result;
+    try {
+      expect(body.responseCode, 'account creation application response code').toBe(201);
+      expect(body.message, 'account creation message').toBe('User created!');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new AccountCreationError(
+        `Account creation response was unsuccessful: ${message}`,
+        cleanupRequired || body.responseCode !== 400,
+        error,
+      );
+    }
     return body;
   }
 
   async createAttempt(account: Account): Promise<AccountResponse> {
-    const response = await request200(
-      () => this.request.post('createAccount', { form: formData(account) }),
-      'Account creation',
-    );
-    return readResponse(response);
+    return (await this.createAttemptWithState(account)).body;
+  }
+
+  private async createAttemptWithState(
+    account: Account,
+  ): Promise<{ body: AccountResponse; cleanupRequired: boolean }> {
+    let networkFailureOccurred = false;
+    let response: APIResponse;
+    try {
+      response = await withRetry(
+        async () => {
+          try {
+            return await this.request.post('createAccount', { form: formData(account) });
+          } catch (error: unknown) {
+            networkFailureOccurred = true;
+            throw error;
+          }
+        },
+        'Account creation',
+      );
+    } catch (error: unknown) {
+      throw new AccountCreationError('Account creation request failed without a response', true, error);
+    }
+    if (response.status() !== 200) {
+      const body = (await response.text()).slice(0, 200);
+      const message = `Account creation failed with HTTP ${response.status()}: ${body}`;
+      console.error(message);
+      throw new AccountCreationError(message, networkFailureOccurred);
+    }
+    try {
+      return {
+        body: await readResponse(response),
+        cleanupRequired: networkFailureOccurred,
+      };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new AccountCreationError(`Account creation response could not be parsed: ${message}`, true, error);
+    }
   }
 
   async getUserDetailByEmail(email: string): Promise<UserDetailResponse> {
@@ -213,14 +288,13 @@ export class AccountClient {
   }
 
   async delete(account: Pick<Account, 'email' | 'password'>): Promise<AccountResponse> {
-    const response = await withRetry(
+    const response = await request200(
       () =>
         this.request.delete('deleteAccount', {
           form: { email: account.email, password: account.password },
         }),
       'DELETE deleteAccount',
     );
-    expect(response.status(), 'account deletion HTTP status').toBe(200);
     const body = await readResponse(response);
     expect(body.responseCode, 'account deletion application response code').toBe(200);
     expect(body.message, 'account deletion message').toBe('Account deleted!');
@@ -238,7 +312,7 @@ export class AccountClient {
     if (response.status() === 404) {
       return 'not-found';
     }
-    expect(response.status(), 'account deletion HTTP status').toBe(200);
+    await expectStatus200(response, 'DELETE deleteAccount');
     const body = await readResponse(response);
     if (body.responseCode === 404) {
       return 'not-found';

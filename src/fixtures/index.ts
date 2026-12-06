@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { AccountClient, type Account } from '../api/AccountClient';
+import { AccountClient, AccountCreationError, type Account } from '../api/AccountClient';
 import { env } from '../config/env';
 import { buildAccount } from '../data/accountFactory';
 import { LoginPage } from '../pages/LoginPage';
@@ -62,17 +62,24 @@ export const test = base.extend<TestFixtures>({
     const account = buildAccount();
     const client = new AccountClient(request);
     let setupSucceeded = false;
+    let cleanupRequired = false;
     const state: AccountState = { account, setupSucceeded: false, deleted: false };
 
     try {
-      await client.create(account);
-      setupSucceeded = true;
-      state.setupSucceeded = true;
-      await use(state);
+      try {
+        await client.create(account);
+        setupSucceeded = true;
+        state.setupSucceeded = true;
+        await use(state);
+      } catch (error: unknown) {
+        cleanupRequired =
+          !(error instanceof AccountCreationError) || error.cleanupRequired;
+        throw error;
+      }
     } finally {
       let cleanupError: Error | undefined;
 
-      if (!state.deleted) {
+      if (!state.deleted && (setupSucceeded || cleanupRequired)) {
         try {
           if (setupSucceeded) {
             await client.delete(account);
@@ -92,7 +99,9 @@ export const test = base.extend<TestFixtures>({
             ? 'already-deleted'
             : setupSucceeded
               ? 'deleted'
-              : 'deleted-after-setup-failure';
+              : cleanupRequired
+                ? 'deleted-after-ambiguous-setup-failure'
+                : 'skipped-after-definitive-setup-failure';
         await testInfo.attach('account-cleanup.json', {
           body: JSON.stringify(
             cleanupError
