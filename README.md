@@ -44,6 +44,21 @@ verifies an empty cart, adds Blue Top (4) and Men Tshirt (2), and compares
 row-level prices, quantities, line totals, checkout totals, and delivery
 address fields without placing an order.
 
+### Authenticated test isolation
+
+`authenticatedTest` shares one account and its server-side session across tests
+in a worker. Use it only for tests that preserve the account and session. A test
+that logs out, deletes or edits the account, or otherwise invalidates the shared
+session must use `test` from `src/fixtures` and its per-test `accountState`
+fixture. Do not put such cases in a file that imports `authenticatedTest`.
+
+SHOP-001 intentionally adds products through the UI because exercising product
+selection and add-to-cart is its purpose. For checkout, payment, and order
+history scenarios that do not test product selection, add a cart/session seeding
+helper before introducing those scenarios. Keep at least one UI cart-addition
+flow to cover that behavior. The current API fixture only handles accounts; it
+does not seed carts or authenticated browser sessions.
+
 ## Run it
 
 ```bash
@@ -115,8 +130,18 @@ Its serious and critical assertions remain unchanged and findings are
 available in the separate `accessibility-report` artifact, but the
 workflow-level audit is non-blocking. A successful workflow therefore does
 not establish accessibility compliance. Local `npm test` and Jenkins' `all`
-suite still include accessibility and fail when blocking findings exist;
-Jenkins also offers `smoke`, `api`, `ui`, `a11y`, and `visual` suite choices.
+suite runs accessibility separately as advisory; Jenkins also offers `pr`,
+`smoke`, `api`, `ui`, `a11y`, and `visual` suite choices. Its `TEST_SHARD`
+parameter accepts an index/count value such as `1/4`, and `pr` runs the same
+API plus tagged browser checks as GitHub pull requests.
+
+The catalog in `src/data/catalog.ts` is currently a small, static fixture for
+the default Automation Exercise catalog. When targeting environments with
+different product data, validate its IDs, names, and prices against
+`GET /api/productsList` or load the catalog from that endpoint before relying on
+it for assertions. Split API, browser, and visual jobs when suite growth makes
+their runtime materially different; the current suite is small enough to use
+one sharded functional job plus the separate advisory accessibility job.
 
 The API request and response fields used by the account fixture are documented
 by [Automation Exercise's API list](https://automationexercise.com/api_list).
