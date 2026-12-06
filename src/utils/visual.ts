@@ -1,52 +1,51 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export async function blockThirdPartyAds(page: Page): Promise<void> {
-  await page.route('**/*', async (route) => {
-    const url = route.request().url();
-    if (
-      url.includes('googlesyndication.com') ||
-      url.includes('doubleclick.net') ||
-      url.includes('fundingchoicesmessages.google.com') ||
-      url.includes('adtrafficquality.google')
-    ) {
-      await route.abort();
-      return;
-    }
-    await route.continue();
-  });
-}
-
 export async function waitForVisualStability(page: Page, target: Locator): Promise<void> {
   await expect(target).toBeVisible();
+  await target.scrollIntoViewIfNeeded();
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
-  await target.locator('img').evaluateAll(async (images) => {
-    const imageElements = images.filter(
-      (image): image is HTMLImageElement => image instanceof HTMLImageElement,
+
+  const getBrokenImages = async (): Promise<string[]> =>
+    target.locator('img').evaluateAll((images) =>
+      images
+        .filter((image): image is HTMLImageElement => image instanceof HTMLImageElement)
+        .filter((image) => !image.complete || image.naturalWidth === 0)
+        .map((image) => image.currentSrc || image.src),
     );
 
-    await Promise.all(
-      imageElements.map((image) => {
-        if (image.complete) {
-          return Promise.resolve();
+  const imageLoadOptions = {
+    timeout: 10_000,
+    intervals: [250, 500, 1_000] as number[],
+  };
+
+  try {
+    await expect
+      .poll(getBrokenImages, {
+        message: 'Expected all images inside visual target to load',
+        ...imageLoadOptions,
+      })
+      .toEqual([]);
+  } catch (error: unknown) {
+    await target.locator('img').evaluateAll((images) => {
+      for (const image of images) {
+        if (
+          image instanceof HTMLImageElement &&
+          (!image.complete || image.naturalWidth === 0) &&
+          image.src
+        ) {
+          const separator = image.src.includes('?') ? '&' : '?';
+          image.src = `${image.src}${separator}retry=${Date.now()}`;
         }
-        return new Promise<void>((resolve, reject) => {
-          image.addEventListener('load', () => resolve(), { once: true });
-          image.addEventListener(
-            'error',
-            () => reject(new Error(`Image failed to load: ${image.currentSrc || image.src}`)),
-            { once: true },
-          );
-        });
-      }),
-    );
+      }
+    });
 
-    const brokenImages = imageElements.filter((image) => image.naturalWidth === 0);
-    if (brokenImages.length > 0) {
-      throw new Error(
-        `Visual target contains ${brokenImages.length} image(s) that did not load successfully`,
-      );
-    }
-  });
+    await expect
+      .poll(getBrokenImages, {
+        message: 'Expected all images inside visual target to load after one retry',
+        ...imageLoadOptions,
+      })
+      .toEqual([]);
+  }
 }

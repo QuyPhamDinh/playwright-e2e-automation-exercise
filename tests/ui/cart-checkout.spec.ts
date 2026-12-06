@@ -1,11 +1,6 @@
 import { test, expect } from '../../src/fixtures';
-import { blockThirdPartyAds } from '../../src/utils/visual';
 
 test.describe('Shopping cart and checkout', () => {
-  test.beforeEach(async ({ page }) => {
-    await blockThirdPartyAds(page);
-  });
-
   test('SHOP-001 keeps cart quantities and checkout total correct', { tag: '@smoke' }, async ({
     account,
     cartPage,

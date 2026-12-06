@@ -20,8 +20,9 @@ export class CartPage extends BasePage {
   }
 
   async expectEmpty(): Promise<void> {
-    await expect(this.productRows).toHaveCount(0);
+    await expect(this.page).toHaveURL(/\/view_cart/);
     await expect(this.page.locator('#empty_cart')).toBeVisible();
+    await expect(this.productRows).toHaveCount(0);
   }
 
   async expectProductCount(count: number): Promise<void> {
