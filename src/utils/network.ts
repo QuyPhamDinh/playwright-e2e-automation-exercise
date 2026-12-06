@@ -12,8 +12,14 @@ const BLOCKED_HOSTS = [
 
 export async function blockThirdPartyAds(page: Page): Promise<void> {
   await page.route('**/*', async (route) => {
-    const url = route.request().url();
-    if (BLOCKED_HOSTS.some((host) => url.includes(host))) {
+    let hostname: string;
+    try {
+      hostname = new URL(route.request().url()).hostname;
+    } catch {
+      await route.continue();
+      return;
+    }
+    if (BLOCKED_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))) {
       await route.abort();
       return;
     }

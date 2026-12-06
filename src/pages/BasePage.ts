@@ -7,9 +7,18 @@ export abstract class BasePage {
     const maxAttempts = 2;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const response = await this.page.goto(path, { waitUntil: 'domcontentloaded' });
-      const status = response?.status();
+      let response;
+      try {
+        response = await this.page.goto(path, { waitUntil: 'domcontentloaded' });
+      } catch (error: unknown) {
+        if (attempt === maxAttempts) {
+          throw error;
+        }
+        await this.page.waitForTimeout(1000);
+        continue;
+      }
 
+      const status = response?.status();
       if (status !== undefined && status >= 500 && attempt < maxAttempts) {
         await this.page.waitForTimeout(1000);
         continue;

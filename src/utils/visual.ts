@@ -32,7 +32,8 @@ export async function waitForVisualStability(page: Page, target: Locator): Promi
       for (const image of images) {
         if (
           image instanceof HTMLImageElement &&
-          (!image.complete || image.naturalWidth === 0)
+          (!image.complete || image.naturalWidth === 0) &&
+          image.src
         ) {
           const separator = image.src.includes('?') ? '&' : '?';
           image.src = `${image.src}${separator}retry=${Date.now()}`;

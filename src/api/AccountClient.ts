@@ -146,6 +146,19 @@ async function readUserDetailResponse(response: APIResponse): Promise<UserDetail
   return body as UserDetailResponse;
 }
 
+async function request200(
+  send: () => Promise<APIResponse>,
+  operation: string,
+): Promise<APIResponse> {
+  const response = await withRetry(send, operation);
+  if (response.status() !== 200) {
+    throw new Error(
+      `${operation} failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
+    );
+  }
+  return response;
+}
+
 export class AccountClient {
   constructor(private readonly request: APIRequestContext) {}
 
@@ -157,63 +170,45 @@ export class AccountClient {
   }
 
   async createAttempt(account: Account): Promise<AccountResponse> {
-    const response = await withRetry(
+    const response = await request200(
       () => this.request.post('createAccount', { form: formData(account) }),
-      'POST createAccount',
+      'Account creation',
     );
-    if (response.status() !== 200) {
-      throw new Error(
-        `account creation failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
-      );
-    }
     return readResponse(response);
   }
 
   async getUserDetailByEmail(email: string): Promise<UserDetailResponse> {
-    const response = await withRetry(
+    const response = await request200(
       () => this.request.get('getUserDetailByEmail', { params: { email } }),
-      'GET getUserDetailByEmail',
+      'User detail lookup',
     );
-    if (response.status() !== 200) {
-      throw new Error(
-        `user detail lookup failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
-      );
-    }
     return readUserDetailResponse(response);
   }
 
   async verifyLogin(email: string, password: string): Promise<AccountResponse> {
-    const response = await withRetry(
+    const response = await request200(
       () =>
         this.request.post('verifyLogin', {
           form: { email, password },
         }),
-      'POST verifyLogin',
+      'Login verification',
     );
-    if (response.status() !== 200) {
-      throw new Error(
-        `login verification failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
-      );
-    }
     return readResponse(response);
   }
 
   async verifyLoginWithoutEmail(password: string): Promise<AccountResponse> {
-    const response = await withRetry(
+    const response = await request200(
       () => this.request.post('verifyLogin', { form: { password } }),
-      'POST verifyLogin',
+      'Login verification without email',
     );
-    if (response.status() !== 200) {
-      throw new Error(
-        `login verification failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
-      );
-    }
     return readResponse(response);
   }
 
   async deleteVerifyLogin(): Promise<AccountResponse> {
-    const response = await this.request.delete('verifyLogin');
-    expect(response.status(), 'unsupported verify login HTTP status').toBe(200);
+    const response = await request200(
+      () => this.request.delete('verifyLogin'),
+      'Unsupported verify login deletion',
+    );
     return readResponse(response);
   }
 

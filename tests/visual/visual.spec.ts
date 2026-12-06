@@ -2,8 +2,8 @@ import { test, expect } from '../../src/fixtures';
 import { waitForVisualStability } from '../../src/utils/visual';
 
 test.describe('Automation Exercise visual regression', () => {
-  test('login and signup forms', async ({ page }) => {
-    await page.goto('/login');
+  test('login and signup forms', async ({ page, loginPage }) => {
+    await loginPage.goto();
     const formRegion = page.locator('#form .container');
     await expect(formRegion).toContainText('Login to your account');
     await expect(formRegion).toContainText('New User Signup!');
@@ -11,8 +11,8 @@ test.describe('Automation Exercise visual regression', () => {
     await expect(formRegion).toHaveScreenshot('login-signup.png');
   });
 
-  test('first product card', async ({ page }) => {
-    await page.goto('/products');
+  test('first product card', async ({ page, productsPage }) => {
+    await productsPage.goto();
     const productCard = page.locator('.product-image-wrapper').first();
     const productInfo = productCard.locator('.productinfo');
     const thirdPartyAds = page.locator('iframe, [id*="google_ads"], .adsbygoogle');
