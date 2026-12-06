@@ -29,6 +29,14 @@ export class CartPage extends BasePage {
     await expect(this.productRows).toHaveCount(count);
   }
 
+  async clear(): Promise<void> {
+    while ((await this.productRows.count()) > 0) {
+      const row = this.productRows.first();
+      await row.locator('.cart_quantity_delete').click();
+      await expect(row).toHaveCount(0);
+    }
+  }
+
   async proceedToCheckout(): Promise<void> {
     await this.proceedToCheckoutButton.click();
     await expect(this.page).toHaveURL(/\/checkout/);
