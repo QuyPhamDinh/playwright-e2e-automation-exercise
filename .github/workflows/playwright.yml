@@ -69,7 +69,6 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --ipc=host
@@ -77,6 +76,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci
       - name: Run accessibility scans
+        continue-on-error: true
         env:
           HOME: /root
         run: >
