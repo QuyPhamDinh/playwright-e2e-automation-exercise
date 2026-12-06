@@ -7,6 +7,7 @@ import { ProductsPage } from '../pages/ProductsPage';
 import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
 import { ProductDetailsPage } from '../pages/ProductDetailsPage';
+import { blockThirdPartyAds } from '../utils/network';
 
 type TestFixtures = {
   account: Account;
@@ -27,6 +28,11 @@ type AccountState = {
 };
 
 export const test = base.extend<TestFixtures>({
+  page: async ({ page }, use) => {
+    await blockThirdPartyAds(page);
+    await use(page);
+  },
+
   apiClient: async ({ playwright }, use, testInfo) => {
     const request = await playwright.request.newContext({
       baseURL: env.apiBaseUrl,
@@ -68,7 +74,11 @@ export const test = base.extend<TestFixtures>({
 
       if (!state.deleted) {
         try {
-          await client.delete(account);
+          if (setupSucceeded) {
+            await client.delete(account);
+          } else {
+            await client.deleteIfExists(account);
+          }
         } catch (error: unknown) {
           cleanupError = error instanceof Error ? error : new Error(String(error));
           console.error(`Account cleanup failed for ${account.email}: ${cleanupError.message}`);

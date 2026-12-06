@@ -26,7 +26,16 @@ export class LoginPage extends BasePage {
   async login(email: string, password: string): Promise<void> {
     await this.emailInput.fill(email);
     await this.passwordInput.fill(password);
-    await this.loginButton.click();
+    const [loginResponse] = await Promise.all([
+      this.page.waitForResponse(
+        (response) =>
+          response.url().includes('/login') && response.request().method() === 'POST',
+      ),
+      this.loginButton.click(),
+    ]);
+    if (loginResponse.status() >= 500) {
+      throw new Error(`UI login failed with HTTP ${loginResponse.status()}`);
+    }
   }
 
   async expectLoggedInAs(name: string): Promise<void> {

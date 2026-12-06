@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../src/fixtures';
 import { findBlockingViolations } from '../../src/utils/a11y';
 
 test.describe('Automation Exercise accessibility', () => {

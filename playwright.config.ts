@@ -9,7 +9,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  workers: isCI ? 2 : undefined,
+  workers: process.env.CI_WORKERS
+    ? Number(process.env.CI_WORKERS)
+    : isCI
+      ? 1
+      : undefined,
   timeout: 30_000,
   expect: {
     timeout: 5_000,
@@ -38,7 +42,7 @@ export default defineConfig({
     locale: 'en-US',
     timezoneId: 'America/Los_Angeles',
     colorScheme: 'light',
-    trace: 'on-first-retry',
+    trace: 'retain-on-first-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },

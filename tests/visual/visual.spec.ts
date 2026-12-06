@@ -1,11 +1,7 @@
-import { test, expect } from '@playwright/test';
-import { blockThirdPartyAds, waitForVisualStability } from '../../src/utils/visual';
+import { test, expect } from '../../src/fixtures';
+import { waitForVisualStability } from '../../src/utils/visual';
 
 test.describe('Automation Exercise visual regression', () => {
-  test.beforeEach(async ({ page }) => {
-    await blockThirdPartyAds(page);
-  });
-
   test('login and signup forms', async ({ page }) => {
     await page.goto('/login');
     const formRegion = page.locator('#form .container');

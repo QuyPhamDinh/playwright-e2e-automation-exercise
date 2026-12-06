@@ -65,7 +65,8 @@ jobs:
 
   accessibility:
     name: Accessibility audit (advisory)
-    needs: typecheck
+    needs: test
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     continue-on-error: true

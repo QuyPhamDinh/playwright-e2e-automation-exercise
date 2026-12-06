@@ -88,6 +88,41 @@ function formData(account: Account): Record<string, string> {
   return { ...account };
 }
 
+const TRANSIENT_STATUSES = new Set([429, 502, 503, 504]);
+
+async function withRetry(
+  send: () => Promise<APIResponse>,
+  operation: string,
+  maxAttempts = 3,
+): Promise<APIResponse> {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await send();
+      if (!TRANSIENT_STATUSES.has(response.status()) || attempt === maxAttempts) {
+        return response;
+      }
+      console.warn(
+        `${operation} returned HTTP ${response.status()} (attempt ${attempt}/${maxAttempts}); retrying...`,
+      );
+    } catch (error: unknown) {
+      lastError = error;
+      if (attempt === maxAttempts) {
+        throw error;
+      }
+      console.warn(
+        `${operation} threw network error (attempt ${attempt}/${maxAttempts}); retrying...`,
+      );
+    }
+
+    const backoffMs = 500 * 2 ** (attempt - 1) + Math.floor(Math.random() * 250);
+    await new Promise((resolve) => setTimeout(resolve, backoffMs));
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(`${operation} failed`);
+}
+
 async function readResponse(response: APIResponse): Promise<AccountResponse> {
   const body: unknown = await response.json();
   if (!isAccountResponse(body)) {
@@ -122,28 +157,57 @@ export class AccountClient {
   }
 
   async createAttempt(account: Account): Promise<AccountResponse> {
-    const response = await this.request.post('createAccount', { form: formData(account) });
-    expect(response.status(), 'account creation HTTP status').toBe(200);
+    const response = await withRetry(
+      () => this.request.post('createAccount', { form: formData(account) }),
+      'POST createAccount',
+    );
+    if (response.status() !== 200) {
+      throw new Error(
+        `account creation failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
+      );
+    }
     return readResponse(response);
   }
 
   async getUserDetailByEmail(email: string): Promise<UserDetailResponse> {
-    const response = await this.request.get('getUserDetailByEmail', { params: { email } });
-    expect(response.status(), 'user detail HTTP status').toBe(200);
+    const response = await withRetry(
+      () => this.request.get('getUserDetailByEmail', { params: { email } }),
+      'GET getUserDetailByEmail',
+    );
+    if (response.status() !== 200) {
+      throw new Error(
+        `user detail lookup failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
+      );
+    }
     return readUserDetailResponse(response);
   }
 
   async verifyLogin(email: string, password: string): Promise<AccountResponse> {
-    const response = await this.request.post('verifyLogin', {
-      form: { email, password },
-    });
-    expect(response.status(), 'verify login HTTP status').toBe(200);
+    const response = await withRetry(
+      () =>
+        this.request.post('verifyLogin', {
+          form: { email, password },
+        }),
+      'POST verifyLogin',
+    );
+    if (response.status() !== 200) {
+      throw new Error(
+        `login verification failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
+      );
+    }
     return readResponse(response);
   }
 
   async verifyLoginWithoutEmail(password: string): Promise<AccountResponse> {
-    const response = await this.request.post('verifyLogin', { form: { password } });
-    expect(response.status(), 'verify login without email HTTP status').toBe(200);
+    const response = await withRetry(
+      () => this.request.post('verifyLogin', { form: { password } }),
+      'POST verifyLogin',
+    );
+    if (response.status() !== 200) {
+      throw new Error(
+        `login verification failed with HTTP ${response.status()}: ${(await response.text()).slice(0, 200)}`,
+      );
+    }
     return readResponse(response);
   }
 
@@ -154,13 +218,38 @@ export class AccountClient {
   }
 
   async delete(account: Pick<Account, 'email' | 'password'>): Promise<AccountResponse> {
-    const response = await this.request.delete('deleteAccount', {
-      form: { email: account.email, password: account.password },
-    });
+    const response = await withRetry(
+      () =>
+        this.request.delete('deleteAccount', {
+          form: { email: account.email, password: account.password },
+        }),
+      'DELETE deleteAccount',
+    );
     expect(response.status(), 'account deletion HTTP status').toBe(200);
     const body = await readResponse(response);
     expect(body.responseCode, 'account deletion application response code').toBe(200);
     expect(body.message, 'account deletion message').toBe('Account deleted!');
     return body;
+  }
+
+  async deleteIfExists(account: Pick<Account, 'email' | 'password'>): Promise<'deleted' | 'not-found'> {
+    const response = await withRetry(
+      () =>
+        this.request.delete('deleteAccount', {
+          form: { email: account.email, password: account.password },
+        }),
+      'DELETE deleteAccount',
+    );
+    if (response.status() === 404) {
+      return 'not-found';
+    }
+    expect(response.status(), 'account deletion HTTP status').toBe(200);
+    const body = await readResponse(response);
+    if (body.responseCode === 404) {
+      return 'not-found';
+    }
+    expect(body.responseCode, 'account deletion application response code').toBe(200);
+    expect(body.message, 'account deletion message').toBe('Account deleted!');
+    return 'deleted';
   }
 }
