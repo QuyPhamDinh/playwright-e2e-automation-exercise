@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { formatPrice, type CatalogProduct } from '../data/catalog';
 import { BasePage } from './BasePage';
 
 export class ProductDetailsPage extends BasePage {
@@ -21,9 +22,9 @@ export class ProductDetailsPage extends BasePage {
     await super.goto(`/product_details/${productId}`);
   }
 
-  async expectProduct(name: string, price: number): Promise<void> {
-    await expect(this.productInformation.getByRole('heading', { name })).toBeVisible();
-    await expect(this.productInformation).toContainText(`Rs. ${price}`);
+  async expectProduct(product: CatalogProduct): Promise<void> {
+    await expect(this.productInformation.getByRole('heading', { name: product.name })).toBeVisible();
+    await expect(this.productInformation).toContainText(formatPrice(product.price));
   }
 
   async addWithQuantity(quantity: number): Promise<void> {
@@ -36,6 +37,7 @@ export class ProductDetailsPage extends BasePage {
   }
 
   async continueShopping(): Promise<void> {
+    await expect(this.addedToCartDialog).toBeVisible();
     await this.continueShoppingButton.click();
     await expect(this.addedToCartDialog).toBeHidden();
   }

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { catalog, type CatalogProduct } from '../data/catalog';
 import { BasePage } from './BasePage';
 
 export class ProductsPage extends BasePage {
@@ -20,15 +21,15 @@ export class ProductsPage extends BasePage {
   async expectLoaded(): Promise<void> {
     await expect(this.heading).toBeVisible();
     await expect(this.productCards).not.toHaveCount(0);
-    await expect(this.firstProductCard).toContainText('Blue Top');
+    await expect(this.firstProductCard).toContainText(catalog.blueTop.name);
   }
 
-  async openProduct(name: string, productId: number): Promise<void> {
-    const productCard = this.productCards.filter({ hasText: name });
-    const productLink = productCard.locator(`a[href="/product_details/${productId}"]`);
+  async openProduct(product: CatalogProduct): Promise<void> {
+    const productCard = this.productCards.filter({ hasText: product.name });
+    const productLink = productCard.locator(`a[href="/product_details/${product.id}"]`);
     await expect(productLink).toHaveCount(1);
     await expect(productLink).toContainText('View Product');
     await productLink.click();
-    await expect(this.page).toHaveURL(new RegExp(`/product_details/${productId}$`));
+    await expect(this.page).toHaveURL(new RegExp(`/product_details/${product.id}$`));
   }
 }

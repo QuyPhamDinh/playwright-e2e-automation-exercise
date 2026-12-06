@@ -67,11 +67,13 @@ export default defineConfig({
     {
       name: 'firefox',
       testMatch: /ui\/.*\.spec\.ts/,
+      grep: /@cross-browser/,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
       testMatch: /ui\/.*\.spec\.ts/,
+      grep: /@cross-browser/,
       use: { ...devices['Desktop Safari'] },
     },
     {

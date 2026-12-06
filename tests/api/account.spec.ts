@@ -1,7 +1,7 @@
 import { test, expect } from '../../src/fixtures';
 import { buildAccount } from '../../src/data/accountFactory';
 
-test.describe('Automation Exercise account API', () => {
+test.describe('Automation Exercise account API', { tag: ['@api', '@regression'] }, () => {
   test('TC01 creates, retrieves, and authenticates a valid account', async ({ account, apiClient }) => {
     const details = await apiClient.getUserDetailByEmail(account.email);
     expect(details.responseCode).toBe(200);
