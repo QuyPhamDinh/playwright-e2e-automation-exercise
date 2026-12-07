@@ -7,7 +7,6 @@ export class ProductsPage extends BasePage {
   readonly productCards: Locator;
   readonly firstProductCard: Locator;
   readonly firstProductInfo: Locator;
-  readonly firstProductAddToCartButton: Locator;
   readonly addedToCartDialog: Locator;
 
   constructor(page: Page) {
@@ -16,7 +15,6 @@ export class ProductsPage extends BasePage {
     this.productCards = page.locator('.product-image-wrapper');
     this.firstProductCard = this.productCards.first();
     this.firstProductInfo = this.firstProductCard.locator('.productinfo');
-    this.firstProductAddToCartButton = this.firstProductInfo.locator('a.add-to-cart');
     this.addedToCartDialog = this.page.locator('#cartModal');
   }
 
@@ -39,8 +37,11 @@ export class ProductsPage extends BasePage {
     await expect(this.page).toHaveURL(new RegExp(`/product_details/${product.id}$`));
   }
 
-  async addFirstProductToCart(): Promise<void> {
-    await expect(this.firstProductAddToCartButton).toBeVisible();
-    await this.firstProductAddToCartButton.click();
+  async addToCart(product: CatalogProduct): Promise<void> {
+    const productCard = this.productCards.filter({ hasText: product.name });
+    const addToCartButton = productCard.locator('.productinfo a.add-to-cart');
+    await expect(productCard).toHaveCount(1);
+    await expect(addToCartButton).toBeVisible();
+    await addToCartButton.click();
   }
 }
