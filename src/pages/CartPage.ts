@@ -25,6 +25,11 @@ export class CartPage extends BasePage {
     await assertLineItem(this.productRow(product.name), product, quantity);
   }
 
+  async expectOnlyLineItem(product: CatalogProduct, quantity: number): Promise<void> {
+    await this.expectProductCount(1);
+    await this.expectLineItem(product, quantity);
+  }
+
   async expectEmpty(): Promise<void> {
     await expect(this.page).toHaveURL(/\/view_cart/);
     await expect(this.page.locator('#empty_cart')).toBeVisible();
