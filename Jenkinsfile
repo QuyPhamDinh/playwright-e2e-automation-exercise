@@ -12,8 +12,13 @@ pipeline {
   parameters {
     choice(
       name: 'TEST_SUITE',
-      choices: ['smoke', 'all', 'api', 'ui', 'a11y', 'visual'],
+      choices: ['pr', 'all', 'smoke', 'api', 'ui', 'a11y', 'visual'],
       description: 'Playwright suite to run.'
+    )
+    string(
+      name: 'TEST_SHARD',
+      defaultValue: '1/1',
+      description: 'Playwright shard in index/count format, for example 1/4.'
     )
   }
 
@@ -65,19 +70,38 @@ environment {
       steps {
         script {
           def suiteCommands = [
-            all: 'npm test',
-            api: 'npm run test:api',
-            smoke: 'npm run test:smoke',
-            ui: 'npm run test:ui',
-            a11y: 'npm run test:a11y',
-            visual: 'npm run test:visual',
+            pr: "npx playwright test --project=api --project=chromium --project=firefox --project=webkit --grep='@(api|smoke)'",
+            all: 'npx playwright test --project=api --project=chromium --project=firefox --project=webkit --project=visual',
+            api: 'npx playwright test --project=api',
+            smoke: "npx playwright test --grep='@smoke'",
+            ui: 'npx playwright test --project=chromium --project=firefox --project=webkit',
+            a11y: 'npx playwright test --project=a11y',
+            visual: 'npx playwright test --project=visual',
           ]
-          env.TEST_COMMAND = suiteCommands[params.TEST_SUITE]
+          if (!(params.TEST_SHARD ==~ /[1-9][0-9]*\/[1-9][0-9]*/)) {
+            error('TEST_SHARD must use index/count format, such as 1/4.')
+          }
+          env.TEST_COMMAND = "${suiteCommands[params.TEST_SUITE]} --shard=${params.TEST_SHARD}"
           def runSuite = {
             sh 'docker compose -p "$COMPOSE_PROJECT_NAME" run --rm tests sh -lc "$TEST_COMMAND"'
           }
           runSuite()
         }
+      }
+    }
+
+    stage('Run advisory accessibility audit') {
+      when {
+        expression { params.TEST_SUITE == 'all' }
+      }
+      steps {
+        sh '''
+          docker compose -p "$COMPOSE_PROJECT_NAME" run --rm tests \
+            npx playwright test --project=a11y --retries=0 --reporter=html,list || {
+              echo "Accessibility audit is advisory; inspect the accessibility report."
+              true
+            }
+        '''
       }
     }
   }
