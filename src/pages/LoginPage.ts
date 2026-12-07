@@ -30,6 +30,18 @@ export class LoginPage extends BasePage {
   async login(email: string, password: string): Promise<void> {
     await this.emailInput.fill(email);
     await this.passwordInput.fill(password);
+
+    // Native required-field validation prevents the POST entirely. Still click
+    // the button so the browser exposes its validation UI, then let the caller
+    // assert that behavior without waiting for a response that cannot arrive.
+    const formIsValid = await this.loginButton.evaluate(
+      (button: HTMLButtonElement) => button.form?.checkValidity() ?? true,
+    );
+    if (!formIsValid) {
+      await this.loginButton.click();
+      return;
+    }
+
     const [loginResponse] = await Promise.all([
       this.page.waitForResponse(
         (response) => response.url().includes('/login') && response.request().method() === 'POST',

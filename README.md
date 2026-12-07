@@ -51,6 +51,10 @@ in a worker. Use it only for tests that preserve the account and session. A test
 that logs out, deletes or edits the account, or otherwise invalidates the shared
 session must use `test` from `src/fixtures` and its per-test `accountState`
 fixture. Do not put such cases in a file that imports `authenticatedTest`.
+The `authenticatedPage` and `cleanCart` fixtures are opt-in. Tests that need
+their login assertion or cart cleanup must request them explicitly; ordinary
+authenticated tests can use the worker `storageState` and navigate directly to
+the page under test.
 
 SHOP-001 intentionally adds products through the UI because exercising product
 selection and add-to-cart is its purpose. For checkout, payment, and order

@@ -60,7 +60,7 @@ export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixt
       await loginPage.expectLogoutVisible();
       await use(page);
     },
-    { auto: true },
+    { auto: false },
   ],
 
   cleanCart: [
@@ -87,7 +87,7 @@ export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixt
         }
       }
     },
-    { auto: true },
+    { auto: false },
   ],
 
   workerAccount: [
