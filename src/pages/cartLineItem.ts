@@ -9,7 +9,5 @@ export async function expectLineItem(
   await expect(row).toHaveCount(1);
   await expect(row.locator('.cart_price')).toHaveText(formatPrice(product.price));
   await expect(row.locator('.cart_quantity')).toHaveText(String(quantity));
-  await expect(row.locator('.cart_total_price')).toHaveText(
-    formatPrice(product.price * quantity),
-  );
+  await expect(row.locator('.cart_total_price')).toHaveText(formatPrice(product.price * quantity));
 }

@@ -32,6 +32,8 @@ export const apiFixtures = base.extend<ApiFixtures>({
         const disposeError = error instanceof Error ? error : new Error(String(error));
         console.error(`Account API context disposal failed: ${disposeError.message}`);
         if (testInfo.status === 'passed') {
+          // Fail an otherwise-passing test when disposal itself fails.
+          // eslint-disable-next-line no-unsafe-finally
           throw disposeError;
         }
       }
@@ -56,8 +58,7 @@ export const apiFixtures = base.extend<ApiFixtures>({
         state.setupSucceeded = true;
         await use(state);
       } catch (error: unknown) {
-        cleanupRequired =
-          !(error instanceof AccountCreationError) || error.cleanupRequired;
+        cleanupRequired = !(error instanceof AccountCreationError) || error.cleanupRequired;
         throw error;
       }
     } finally {
@@ -108,13 +109,16 @@ export const apiFixtures = base.extend<ApiFixtures>({
       }
 
       if (setupSucceeded && cleanupError && testInfo.status === 'passed') {
+        // Preserve the test failure unless teardown was the only failure.
+        // eslint-disable-next-line no-unsafe-finally
         throw cleanupError;
       }
     }
   },
 
   account: async ({ accountState }, use) => use(accountState.account),
-  markAccountDeleted: async ({ accountState }, use) => use(() => {
-    accountState.deleted = true;
-  }),
+  markAccountDeleted: async ({ accountState }, use) =>
+    use(() => {
+      accountState.deleted = true;
+    }),
 });

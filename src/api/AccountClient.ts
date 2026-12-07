@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { type APIRequestContext, type APIResponse } from '@playwright/test';
 import { BaseApiClient } from './BaseApiClient';
 
 export type Account = {
@@ -119,6 +119,14 @@ function assertAccountDeleted(body: AccountResponse): void {
   }
 }
 
+function assertAccountCreated(body: AccountResponse): void {
+  if (body.responseCode !== 201 || body.message !== 'User created!') {
+    throw new Error(
+      `Account creation failed: responseCode ${body.responseCode}, message "${body.message}"`,
+    );
+  }
+}
+
 export class AccountClient extends BaseApiClient {
   constructor(request: APIRequestContext) {
     super(request);
@@ -138,8 +146,7 @@ export class AccountClient extends BaseApiClient {
 
     const { body, cleanupRequired } = result;
     try {
-      expect(body.responseCode, 'account creation application response code').toBe(201);
-      expect(body.message, 'account creation message').toBe('User created!');
+      assertAccountCreated(body);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       throw new AccountCreationError(
@@ -161,19 +168,20 @@ export class AccountClient extends BaseApiClient {
     let networkFailureOccurred = false;
     let response: APIResponse;
     try {
-      response = await this.retryRequest(
-        async () => {
-          try {
-            return await this.request.post('createAccount', { form: formData(account) });
-          } catch (error: unknown) {
-            networkFailureOccurred = true;
-            throw error;
-          }
-        },
-        'Account creation',
-      );
+      response = await this.retryRequest(async () => {
+        try {
+          return await this.request.post('createAccount', { form: formData(account) });
+        } catch (error: unknown) {
+          networkFailureOccurred = true;
+          throw error;
+        }
+      }, 'Account creation');
     } catch (error: unknown) {
-      throw new AccountCreationError('Account creation request failed without a response', true, error);
+      throw new AccountCreationError(
+        'Account creation request failed without a response',
+        true,
+        error,
+      );
     }
     try {
       await this.requireStatus(response, 200, 'Account creation');
@@ -188,7 +196,11 @@ export class AccountClient extends BaseApiClient {
       };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      throw new AccountCreationError(`Account creation response could not be parsed: ${message}`, true, error);
+      throw new AccountCreationError(
+        `Account creation response could not be parsed: ${message}`,
+        true,
+        error,
+      );
     }
   }
 
@@ -240,7 +252,9 @@ export class AccountClient extends BaseApiClient {
     return body;
   }
 
-  async deleteIfExists(account: Pick<Account, 'email' | 'password'>): Promise<'deleted' | 'not-found'> {
+  async deleteIfExists(
+    account: Pick<Account, 'email' | 'password'>,
+  ): Promise<'deleted' | 'not-found'> {
     const response = await this.retryRequest(
       () =>
         this.request.delete('deleteAccount', {

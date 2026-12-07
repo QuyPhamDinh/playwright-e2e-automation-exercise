@@ -21,17 +21,17 @@ lower-impact findings visible for investigation.
 
 ## What's in it
 
-| Area | How it's done |
-|---|---|
-| Fixtures | Modular API, page, and auth fixture modules composed with `mergeTests`; test-scoped accounts and worker-scoped authenticated storage state |
-| API client | Shared retrying `BaseApiClient` with response validation, plus the typed account client |
-| Page objects | Login, product details, cart, and checkout objects using stable locators and web-first assertions |
-| Test data | UUID-based account factory and centralized catalog data |
-| Cross-browser | Critical `@cross-browser` smoke flows run in Chromium, Firefox, and WebKit; deeper UI regression runs in Chromium |
-| Accessibility | axe-core scans the login/signup and products pages for WCAG 2.0/2.1 A/AA rules |
-| Visual regression | Chromium compares focused login/signup and first-product-card screenshots |
-| Reporting | Trace on first retry, screenshots and video on failure, JUnit/HTML/blob reporters |
-| Docker | The same Playwright image is used locally and in CI |
+| Area              | How it's done                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fixtures          | Modular API, page, and auth fixture modules composed with `mergeTests`; test-scoped accounts and worker-scoped authenticated storage state |
+| API client        | Shared retrying `BaseApiClient` with response validation, plus the typed account client                                                    |
+| Page objects      | Login, product details, cart, and checkout objects using stable locators and web-first assertions                                          |
+| Test data         | UUID-based account factory and centralized catalog data                                                                                    |
+| Cross-browser     | Critical `@cross-browser` smoke flows run in Chromium, Firefox, and WebKit; deeper UI regression runs in Chromium                          |
+| Accessibility     | axe-core scans the login/signup and products pages for WCAG 2.0/2.1 A/AA rules                                                             |
+| Visual regression | Chromium compares focused login/signup and first-product-card screenshots                                                                  |
+| Reporting         | Trace on first failure, screenshots and video on failure, JUnit/HTML/blob reporters                                                        |
+| Docker            | The same Playwright image is used locally and in CI                                                                                        |
 
 The API suite creates a unique synthetic account per test, validates account
 creation, lookup, authentication, duplicate-account rejection, and deletion
@@ -65,6 +65,8 @@ does not seed carts or authenticated browser sessions.
 
 ## Run it
 
+Use Node.js 20.12.0 or newer. The CI workflows use Node.js 22.
+
 ```bash
 npm ci
 npx playwright install --with-deps
@@ -80,12 +82,15 @@ npm run test:a11y         # accessibility scans
 npm run test:visual       # visual comparisons
 npm run test:visual:update # explicitly regenerate visual baselines
 npm run typecheck
+npm run lint
+npm run format:check
 npm run report            # open the last HTML report
 ```
 
-Set `UI_BASE_URL` and `API_BASE_URL` to target another compatible environment.
-Defaults are `https://automationexercise.com` and
-`https://automationexercise.com/api`. Account passwords and generated
+Set `UI_BASE_URL` and `API_BASE_URL` in the shell or in a local `.env` file to
+target another compatible environment. `.env` is loaded automatically when
+present and is ignored by Git. Defaults are `https://automationexercise.com`
+and `https://automationexercise.com/api/`. Account passwords and generated
 authentication state are never written to the repository.
 
 ## Docker

@@ -6,6 +6,8 @@ export class LoginPage extends BasePage {
   readonly passwordInput: Locator;
   readonly loginButton: Locator;
   readonly formRegion: Locator;
+  readonly loginHeading: Locator;
+  readonly signupHeading: Locator;
   readonly loggedInAs: Locator;
   readonly logoutLink: Locator;
 
@@ -15,6 +17,8 @@ export class LoginPage extends BasePage {
     this.passwordInput = page.getByTestId('login-password');
     this.loginButton = page.getByTestId('login-button');
     this.formRegion = page.locator('#form .container');
+    this.loginHeading = page.getByRole('heading', { name: 'Login to your account' });
+    this.signupHeading = page.getByRole('heading', { name: 'New User Signup!' });
     this.loggedInAs = page.locator('a').filter({ hasText: 'Logged in as' });
     this.logoutLink = page.getByText('Logout', { exact: true });
   }
@@ -40,8 +44,7 @@ export class LoginPage extends BasePage {
 
     const [loginResponse] = await Promise.all([
       this.page.waitForResponse(
-        (response) =>
-          response.url().includes('/login') && response.request().method() === 'POST',
+        (response) => response.url().includes('/login') && response.request().method() === 'POST',
       ),
       this.loginButton.click(),
     ]);
