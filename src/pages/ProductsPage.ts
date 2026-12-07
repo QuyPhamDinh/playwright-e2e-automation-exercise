@@ -6,12 +6,14 @@ export class ProductsPage extends BasePage {
   readonly heading: Locator;
   readonly productCards: Locator;
   readonly firstProductCard: Locator;
+  readonly firstProductInfo: Locator;
 
   constructor(page: Page) {
     super(page);
     this.heading = page.getByRole('heading', { name: 'All Products' });
     this.productCards = page.locator('.product-image-wrapper');
     this.firstProductCard = this.productCards.first();
+    this.firstProductInfo = this.firstProductCard.locator('.productinfo');
   }
 
   async goto(): Promise<void> {

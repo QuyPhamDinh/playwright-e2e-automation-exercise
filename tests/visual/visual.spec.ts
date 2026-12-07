@@ -5,7 +5,7 @@ import { waitForVisualStability } from '../../src/utils/visual';
 test.describe('Automation Exercise visual regression', { tag: '@visual' }, () => {
   test('login and signup forms', async ({ page, loginPage }) => {
     await loginPage.goto();
-    const formRegion = page.locator('#form .container');
+    const formRegion = loginPage.formRegion;
     await expect(formRegion).toContainText('Login to your account');
     await expect(formRegion).toContainText('New User Signup!');
     await waitForVisualStability(page, formRegion);
@@ -16,10 +16,9 @@ test.describe('Automation Exercise visual regression', { tag: '@visual' }, () =>
 
   test('first product card', async ({ page, productsPage }) => {
     await productsPage.goto();
-    const productCard = page.locator('.product-image-wrapper').first();
-    const productInfo = productCard.locator('.productinfo');
+    const productInfo = productsPage.firstProductInfo;
     const thirdPartyAds = page.locator('iframe, [id*="google_ads"], .adsbygoogle');
-    await expect(page.getByRole('heading', { name: 'All Products' })).toBeVisible();
+    await expect(productsPage.heading).toBeVisible();
     await expect(productInfo).toContainText(catalog.blueTop.name);
     await waitForVisualStability(page, productInfo);
     await expect(productInfo).toHaveScreenshot('first-product-card.png', {

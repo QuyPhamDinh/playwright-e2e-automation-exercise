@@ -5,7 +5,7 @@
 x-common: &common
   build: .
   platform: linux/amd64
-  ipc: host            # Chromium needs more shared memory than Docker's default
+  ipc: host # Chromium needs more shared memory than Docker's default
   environment:
     UI_BASE_URL: ${UI_BASE_URL:-https://automationexercise.com}
     API_BASE_URL: ${API_BASE_URL:-https://automationexercise.com/api/}

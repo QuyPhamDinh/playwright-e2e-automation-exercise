@@ -8,8 +8,6 @@ import {
 import { AccountClient, AccountCreationError, type Account } from '../api/AccountClient';
 import { env } from '../config/env';
 import { buildAccount } from '../data/accountFactory';
-import { CartPage } from '../pages/CartPage';
-import { LoginPage } from '../pages/LoginPage';
 import { pageFixtures } from './pageFixtures';
 import { blockThirdPartyAds } from '../utils/network';
 
@@ -52,96 +50,109 @@ export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixt
     await use(authenticatedStorageState);
   },
 
-  authenticatedPage: [async ({ page, loginPage, workerAccount }, use) => {
-    await loginPage.goto();
-    if (!(await loginPage.loggedInAs.isVisible())) {
-      await loginPage.login(workerAccount.email, workerAccount.password);
-    }
-    await loginPage.expectLoggedInAs(workerAccount.name);
-    await loginPage.expectLogoutVisible();
-    await use(page);
-  }, { auto: true }],
+  authenticatedPage: [
+    async ({ page, loginPage, workerAccount }, use) => {
+      await loginPage.goto();
+      if (!(await loginPage.loggedInAs.isVisible())) {
+        await loginPage.login(workerAccount.email, workerAccount.password);
+      }
+      await loginPage.expectLoggedInAs(workerAccount.name);
+      await loginPage.expectLogoutVisible();
+      await use(page);
+    },
+    { auto: true },
+  ],
 
-  cleanCart: [async ({ authenticatedPage, cartPage }, use, testInfo) => {
-    const clearCart = async (): Promise<void> => {
-      await cartPage.goto();
-      await cartPage.clear();
-    };
+  cleanCart: [
+    async ({ cartPage }, use, testInfo) => {
+      const clearCart = async (): Promise<void> => {
+        await cartPage.goto();
+        await cartPage.clear();
+      };
 
-    await clearCart();
-    try {
-      await use();
-    } finally {
+      await clearCart();
       try {
-        await clearCart();
-      } catch (error: unknown) {
-        const cleanupError = error instanceof Error ? error : new Error(String(error));
-        console.error(`Authenticated cart cleanup failed: ${cleanupError.message}`);
-        if (testInfo.status === 'passed') {
-          throw cleanupError;
+        await use();
+      } finally {
+        try {
+          await clearCart();
+        } catch (error: unknown) {
+          const cleanupError = error instanceof Error ? error : new Error(String(error));
+          console.error(`Authenticated cart cleanup failed: ${cleanupError.message}`);
+          if (testInfo.status === 'passed') {
+            // Fail an otherwise-passing test when cleanup itself fails.
+            // eslint-disable-next-line no-unsafe-finally
+            throw cleanupError;
+          }
         }
       }
-    }
-  }, { auto: true }],
+    },
+    { auto: true },
+  ],
 
-  workerAccount: [async ({ playwright }, use) => {
-    const request = await playwright.request.newContext({
-      baseURL: env.apiBaseUrl,
-      extraHTTPHeaders: { Accept: 'application/json' },
-    });
-    const account = buildAccount();
-    const client = new AccountClient(request);
-    let setupSucceeded = false;
-    let cleanupRequired = false;
+  workerAccount: [
+    async ({ playwright }, use) => {
+      const request = await playwright.request.newContext({
+        baseURL: env.apiBaseUrl,
+        extraHTTPHeaders: { Accept: 'application/json' },
+      });
+      const account = buildAccount();
+      const client = new AccountClient(request);
+      let setupSucceeded = false;
+      let cleanupRequired = false;
 
-    try {
       try {
-        await client.create(account);
-        setupSucceeded = true;
-        await use(account);
-      } catch (error: unknown) {
-        cleanupRequired =
-          !(error instanceof AccountCreationError) || error.cleanupRequired;
-        throw error;
-      }
-    } finally {
-      try {
-        if (setupSucceeded) {
-          await client.delete(account);
-        } else if (cleanupRequired) {
-          await client.deleteIfExists(account);
+        try {
+          await client.create(account);
+          setupSucceeded = true;
+          await use(account);
+        } catch (error: unknown) {
+          cleanupRequired = !(error instanceof AccountCreationError) || error.cleanupRequired;
+          throw error;
         }
       } finally {
-        await request.dispose();
+        try {
+          if (setupSucceeded) {
+            await client.delete(account);
+          } else if (cleanupRequired) {
+            await client.deleteIfExists(account);
+          }
+        } finally {
+          await request.dispose();
+        }
       }
-    }
-  }, { scope: 'worker' }],
+    },
+    { scope: 'worker' },
+  ],
 
-  authenticatedStorageState: [async ({ browser, workerAccount }, use, workerInfo) => {
-    const context = await browser.newContext(getContextOptions(workerInfo.project.use));
+  authenticatedStorageState: [
+    async ({ browser, workerAccount }, use, workerInfo) => {
+      const context = await browser.newContext(getContextOptions(workerInfo.project.use));
 
-    try {
-      const page = await context.newPage();
-      await blockThirdPartyAds(page);
-      await page.goto('/login', { waitUntil: 'domcontentloaded' });
-      await page.locator('[data-qa="login-email"]').fill(workerAccount.email);
-      await page.locator('[data-qa="login-password"]').fill(workerAccount.password);
-      const [loginResponse] = await Promise.all([
-        page.waitForResponse(
-          (response) =>
-            response.url().includes('/login') && response.request().method() === 'POST',
-        ),
-        page.locator('[data-qa="login-button"]').click(),
-      ]);
-      if (loginResponse.status() >= 400) {
-        throw new Error(`Worker account login failed with HTTP ${loginResponse.status()}`);
+      try {
+        const page = await context.newPage();
+        await blockThirdPartyAds(page);
+        await page.goto('/login', { waitUntil: 'domcontentloaded' });
+        await page.locator('[data-qa="login-email"]').fill(workerAccount.email);
+        await page.locator('[data-qa="login-password"]').fill(workerAccount.password);
+        const [loginResponse] = await Promise.all([
+          page.waitForResponse(
+            (response) =>
+              response.url().includes('/login') && response.request().method() === 'POST',
+          ),
+          page.locator('[data-qa="login-button"]').click(),
+        ]);
+        if (loginResponse.status() >= 400) {
+          throw new Error(`Worker account login failed with HTTP ${loginResponse.status()}`);
+        }
+
+        const loggedInAs = page.locator('a').filter({ hasText: 'Logged in as' });
+        await expect(loggedInAs).toContainText(`Logged in as ${workerAccount.name}`);
+        await use(await context.storageState());
+      } finally {
+        await context.close();
       }
-
-      const loggedInAs = page.locator('a').filter({ hasText: 'Logged in as' });
-      await expect(loggedInAs).toContainText(`Logged in as ${workerAccount.name}`);
-      await use(await context.storageState());
-    } finally {
-      await context.close();
-    }
-  }, { scope: 'worker' }],
+    },
+    { scope: 'worker' },
+  ],
 });

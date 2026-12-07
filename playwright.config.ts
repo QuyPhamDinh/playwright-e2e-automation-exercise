@@ -3,16 +3,9 @@ import { env } from './src/config/env';
 
 const isCI = ['true', '1'].includes((process.env.CI ?? '').toLowerCase());
 const isJenkins = process.env.JENKINS === 'true';
-const ciWorkers = process.env.CI_WORKERS
-  ? Number(process.env.CI_WORKERS)
-  : isCI
-    ? 1
-    : undefined;
+const ciWorkers = process.env.CI_WORKERS ? Number(process.env.CI_WORKERS) : isCI ? 1 : undefined;
 
-if (
-  ciWorkers !== undefined &&
-  (!Number.isInteger(ciWorkers) || ciWorkers <= 0)
-) {
+if (ciWorkers !== undefined && (!Number.isInteger(ciWorkers) || ciWorkers <= 0)) {
   throw new Error('CI_WORKERS must be a positive integer');
 }
 

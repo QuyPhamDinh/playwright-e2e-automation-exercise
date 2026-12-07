@@ -23,7 +23,9 @@ export class ProductDetailsPage extends BasePage {
   }
 
   async expectProduct(product: CatalogProduct): Promise<void> {
-    await expect(this.productInformation.getByRole('heading', { name: product.name })).toBeVisible();
+    await expect(
+      this.productInformation.getByRole('heading', { name: product.name }),
+    ).toBeVisible();
     await expect(this.productInformation).toContainText(formatPrice(product.price));
   }
 
@@ -31,9 +33,7 @@ export class ProductDetailsPage extends BasePage {
     await this.quantityInput.fill(String(quantity));
     await expect(this.quantityInput).toHaveValue(String(quantity));
     await this.addToCartButton.click();
-    await expect(this.addedToCartDialog).toContainText(
-      'Your product has been added to cart.',
-    );
+    await expect(this.addedToCartDialog).toContainText('Your product has been added to cart.');
   }
 
   async continueShopping(): Promise<void> {

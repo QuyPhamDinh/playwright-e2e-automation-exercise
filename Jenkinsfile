@@ -62,7 +62,7 @@ environment {
 
     stage('Run typecheck') {
       steps {
-        sh 'docker compose -p "$COMPOSE_PROJECT_NAME" run --rm tests npm run typecheck'
+        sh 'docker compose -p "$COMPOSE_PROJECT_NAME" run --rm tests sh -lc "npm run typecheck && npm run lint && npm run format:check"'
       }
     }
 
