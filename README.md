@@ -64,6 +64,12 @@ browser context's cookie-sharing request API. The cart failure spec covers the
 UI's 500 behavior and verifies that seeded items appear in the same browser
 session. The account API fixture remains responsible for account state only.
 
+CART-ISO-001 creates two synthetic users, captures a separate in-memory
+`storageState` for each, and compares their carts with a fresh guest context.
+It seeds one catalog product into each user session and verifies that neither
+user nor the guest sees another session's items. Both accounts are deleted
+during teardown.
+
 ## Run it
 
 Use Node.js 20.12.0 or newer. The CI workflows use Node.js 22.
