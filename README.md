@@ -58,10 +58,11 @@ the page under test.
 
 SHOP-001 intentionally adds products through the UI because exercising product
 selection and add-to-cart is its purpose. For checkout, payment, and order
-history scenarios that do not test product selection, add a cart/session seeding
-helper before introducing those scenarios. Keep at least one UI cart-addition
-flow to cover that behavior. The current API fixture only handles accounts; it
-does not seed carts or authenticated browser sessions.
+history scenarios that do not test product selection, use `seedCart(context,
+productId, quantity)` from `src/utils/cart.ts`. It seeds the cart through the
+browser context's cookie-sharing request API. The cart failure spec covers the
+UI's 500 behavior and verifies that seeded items appear in the same browser
+session. The account API fixture remains responsible for account state only.
 
 ## Run it
 
