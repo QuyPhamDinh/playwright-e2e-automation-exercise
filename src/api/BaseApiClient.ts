@@ -4,8 +4,20 @@ const TRANSIENT_STATUSES = new Set([429, 502, 503, 504]);
 
 export type JsonGuard<T> = (value: unknown) => value is T;
 
+export type ApiTiming = {
+  operation: string;
+  status: number | 'network-error';
+  durationMs: number;
+  attempt: number;
+};
+
+export type ApiTimingRecorder = (timing: ApiTiming) => void;
+
 export abstract class BaseApiClient {
-  constructor(protected readonly request: APIRequestContext) {}
+  constructor(
+    protected readonly request: APIRequestContext,
+    private readonly onTiming?: ApiTimingRecorder,
+  ) {}
 
   protected async retryRequest(
     send: () => Promise<APIResponse>,
@@ -14,10 +26,17 @@ export abstract class BaseApiClient {
     maxAttempts = 3,
   ): Promise<APIResponse> {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const startedAt = performance.now();
       let response: APIResponse;
       try {
         response = await send();
       } catch (error: unknown) {
+        this.onTiming?.({
+          operation,
+          status: 'network-error',
+          durationMs: Math.round(performance.now() - startedAt),
+          attempt,
+        });
         onNetworkError?.(error);
         if (attempt === maxAttempts) {
           throw error;
@@ -28,6 +47,13 @@ export abstract class BaseApiClient {
         await this.waitBeforeRetry(attempt);
         continue;
       }
+
+      this.onTiming?.({
+        operation,
+        status: response.status(),
+        durationMs: Math.round(performance.now() - startedAt),
+        attempt,
+      });
 
       if (!TRANSIENT_STATUSES.has(response.status()) || attempt === maxAttempts) {
         return response;

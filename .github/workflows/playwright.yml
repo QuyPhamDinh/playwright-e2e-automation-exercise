@@ -95,7 +95,7 @@ jobs:
           npx playwright test
           --project=a11y
           --retries=0
-          --reporter=html,list
+          --reporter=html,list,./src/reporters/markdownReporter.ts
       - name: Upload accessibility results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -127,7 +127,7 @@ jobs:
           pattern: blob-report-*
           path: all-blob-reports
           merge-multiple: true
-      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - run: npx playwright merge-reports --reporter html,./src/reporters/markdownReporter.ts ./all-blob-reports
       - uses: actions/upload-artifact@v4
         with:
           name: playwright-report
