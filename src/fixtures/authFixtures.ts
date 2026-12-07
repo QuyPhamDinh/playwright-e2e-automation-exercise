@@ -60,7 +60,7 @@ export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixt
     await loginPage.expectLoggedInAs(workerAccount.name);
     await loginPage.expectLogoutVisible();
     await use(page);
-  }, { auto: true }],
+  }, { auto: false }],
 
   cleanCart: [async ({ authenticatedPage, cartPage }, use, testInfo) => {
     const clearCart = async (): Promise<void> => {
@@ -82,7 +82,7 @@ export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixt
         }
       }
     }
-  }, { auto: true }],
+  }, { auto: false }],
 
   workerAccount: [async ({ playwright }, use) => {
     const request = await playwright.request.newContext({
