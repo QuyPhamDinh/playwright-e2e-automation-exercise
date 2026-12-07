@@ -1,6 +1,9 @@
 {
   "name": "playwright-e2e-framework",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=20.12.0"
+  },
   "description": "Playwright + TypeScript end-to-end framework for Automation Exercise with API-backed UI fixtures.",
   "private": true,
   "scripts": {

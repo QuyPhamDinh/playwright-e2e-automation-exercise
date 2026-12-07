@@ -1,4 +1,6 @@
 node_modules/
 playwright-report/
+blob-report/
 test-results/
+.auth/
 tests/__screenshots__/

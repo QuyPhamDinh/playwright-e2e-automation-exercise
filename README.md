@@ -61,6 +61,8 @@ does not seed carts or authenticated browser sessions.
 
 ## Run it
 
+Use Node.js 20.12.0 or newer. The CI workflows use Node.js 22.
+
 ```bash
 npm ci
 npx playwright install --with-deps
