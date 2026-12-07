@@ -1,5 +1,6 @@
 import { test as base } from '@playwright/test';
 import { AccountClient, AccountCreationError, type Account } from '../api/AccountClient';
+import type { ApiTiming } from '../api/BaseApiClient';
 import { env } from '../config/env';
 import { buildAccount } from '../data/accountFactory';
 
@@ -22,10 +23,17 @@ export const apiFixtures = base.extend<ApiFixtures>({
       baseURL: env.apiBaseUrl,
       extraHTTPHeaders: { Accept: 'application/json' },
     });
+    const timings: ApiTiming[] = [];
 
     try {
-      await use(new AccountClient(request));
+      await use(new AccountClient(request, (timing) => timings.push(timing)));
     } finally {
+      if (timings.length > 0) {
+        await testInfo.attach('api-timings.json', {
+          body: JSON.stringify(timings),
+          contentType: 'application/json',
+        });
+      }
       try {
         await request.dispose();
       } catch (error: unknown) {
@@ -46,7 +54,8 @@ export const apiFixtures = base.extend<ApiFixtures>({
       extraHTTPHeaders: { Accept: 'application/json' },
     });
     const account = buildAccount();
-    const client = new AccountClient(request);
+    const timings: ApiTiming[] = [];
+    const client = new AccountClient(request, (timing) => timings.push(timing));
     let setupSucceeded = false;
     let cleanupRequired = false;
     const state: AccountState = { account, setupSucceeded: false, deleted: false };
@@ -106,6 +115,18 @@ export const apiFixtures = base.extend<ApiFixtures>({
         const disposeError = error instanceof Error ? error : new Error(String(error));
         console.error(`Account API context disposal failed: ${disposeError.message}`);
         cleanupError ??= disposeError;
+      }
+
+      if (timings.length > 0) {
+        try {
+          await testInfo.attach('api-timings.json', {
+            body: JSON.stringify(timings),
+            contentType: 'application/json',
+          });
+        } catch (error: unknown) {
+          const reportError = error instanceof Error ? error : new Error(String(error));
+          console.error(`API timings report failed for ${account.email}: ${reportError.message}`);
+        }
       }
 
       if (setupSucceeded && cleanupError && testInfo.status === 'passed') {

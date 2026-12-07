@@ -1,5 +1,5 @@
 import { type APIRequestContext, type APIResponse } from '@playwright/test';
-import { BaseApiClient } from './BaseApiClient';
+import { BaseApiClient, type ApiTimingRecorder } from './BaseApiClient';
 
 export type Account = {
   name: string;
@@ -128,8 +128,8 @@ function assertAccountCreated(body: AccountResponse): void {
 }
 
 export class AccountClient extends BaseApiClient {
-  constructor(request: APIRequestContext) {
-    super(request);
+  constructor(request: APIRequestContext, onTiming?: ApiTimingRecorder) {
+    super(request, onTiming);
   }
 
   async create(account: Account): Promise<AccountResponse> {

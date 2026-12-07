@@ -28,11 +28,16 @@ export default defineConfig({
     ? [
         ['junit', { outputFile: 'test-results/junit.xml' }],
         ['html', { outputFolder: 'playwright-report', open: 'never' }],
+        ['./src/reporters/markdownReporter.ts', { outputFile: 'playwright-report/summary.md' }],
         ['list'],
       ]
     : isCI
       ? [['blob'], ['list'], ['github']]
-      : [['list'], ['html', { open: 'never' }]],
+      : [
+          ['list'],
+          ['html', { open: 'never' }],
+          ['./src/reporters/markdownReporter.ts', { outputFile: 'playwright-report/summary.md' }],
+        ],
 
   use: {
     baseURL: env.uiBaseUrl,
