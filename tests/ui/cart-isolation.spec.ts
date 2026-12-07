@@ -55,7 +55,7 @@ async function createAuthenticatedStorageState(
   }
 }
 
-test.describe('Cart isolation', { tag: ['@ui', '@regression'] }, () => {
+test.describe('Cart isolation', { tag: ['@ui', '@smoke', '@regression'] }, () => {
   test('CART-ISO-001 keeps two user carts and a guest cart isolated', async ({
     browser,
     account: accountA,
