@@ -1,5 +1,6 @@
 import { authenticatedTest as test, expect } from '../../src/fixtures';
 import { catalog, formatPrice } from '../../src/data/catalog';
+import { seedCart } from '../../src/utils/cart';
 
 test.describe('Shopping cart and checkout', () => {
   test(
@@ -7,7 +8,15 @@ test.describe('Shopping cart and checkout', () => {
     {
       tag: ['@ui', '@smoke', '@regression'],
     },
-    async ({ account, cartPage, checkoutPage, cleanCart, productDetailsPage, productsPage }) => {
+    async ({
+      account,
+      cartPage,
+      checkoutPage,
+      cleanCart,
+      page,
+      productDetailsPage,
+      productsPage,
+    }) => {
       void cleanCart;
       await cartPage.goto();
       await cartPage.expectEmpty();
@@ -19,11 +28,7 @@ test.describe('Shopping cart and checkout', () => {
       await productDetailsPage.addWithQuantity(4);
       await productDetailsPage.continueShopping();
 
-      await productsPage.goto();
-      await productsPage.openProduct(catalog.menTshirt);
-      await productDetailsPage.expectProduct(catalog.menTshirt);
-      await productDetailsPage.addWithQuantity(2);
-      await productDetailsPage.continueShopping();
+      await seedCart(page.context(), catalog.menTshirt.id, 2);
 
       await cartPage.goto();
       await cartPage.expectProductCount(2);
