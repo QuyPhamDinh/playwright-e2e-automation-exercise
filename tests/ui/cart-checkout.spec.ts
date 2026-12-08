@@ -7,7 +7,8 @@ test.describe('Shopping cart and checkout', () => {
     {
       tag: ['@ui', '@smoke', '@regression'],
     },
-    async ({ account, cartPage, checkoutPage, productDetailsPage, productsPage }) => {
+    async ({ account, cartPage, checkoutPage, cleanCart, productDetailsPage, productsPage }) => {
+      void cleanCart;
       await cartPage.goto();
       await cartPage.expectEmpty();
 

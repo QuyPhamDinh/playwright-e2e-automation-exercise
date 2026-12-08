@@ -90,18 +90,12 @@ environment {
       }
     }
 
-    stage('Run advisory accessibility audit') {
+    stage('Run accessibility audit') {
       when {
         expression { params.TEST_SUITE == 'all' }
       }
       steps {
-        sh '''
-          docker compose -p "$COMPOSE_PROJECT_NAME" run --rm tests \
-            npx playwright test --project=a11y --retries=0 --reporter=html,list || {
-              echo "Accessibility audit is advisory; inspect the accessibility report."
-              true
-            }
-        '''
+        sh 'docker compose -p "$COMPOSE_PROJECT_NAME" run --rm tests npx playwright test --project=a11y --retries=0 --reporter=html,list'
       }
     }
   }

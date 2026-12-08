@@ -1,0 +1,273 @@
+{
+  "source": "Automation Exercise accessibility scans from main CI run 47977442275",
+  "capturedAt": "2026-12-08",
+  "pages": {
+    "login and signup page has no serious or critical violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "target": ["#subscribe"]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": ["a[href$=\"login\"]"]
+      }
+    ],
+    "products page has no serious or critical violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "target": ["#submit_search"]
+      },
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "target": ["#subscribe"]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": ["a[href$=\"products\"]"]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(3) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(4) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(5) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(6) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(7) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(8) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(9) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(10) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(11) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(12) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(13) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(14) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(15) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(16) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(17) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(18) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(19) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(20) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(21) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(22) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(23) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(24) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(25) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(26) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(27) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(28) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(29) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(30) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(31) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(32) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(33) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(34) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(35) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "target": [
+          ".col-sm-4:nth-child(36) > .product-image-wrapper > .single-products > .productinfo.text-center > h2"
+        ]
+      }
+    ]
+  }
+}
