@@ -33,6 +33,7 @@ export class ProductDetailsPage extends BasePage {
     await this.quantityInput.fill(String(quantity));
     await expect(this.quantityInput).toHaveValue(String(quantity));
     await this.addToCartButton.click();
+    await expect(this.addedToCartDialog).toBeVisible();
     await expect(this.addedToCartDialog).toContainText('Your product has been added to cart.');
   }
 
