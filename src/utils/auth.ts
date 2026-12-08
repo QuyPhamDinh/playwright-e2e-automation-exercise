@@ -1,4 +1,9 @@
-import type { Browser, BrowserContext, BrowserContextOptions } from '@playwright/test';
+import {
+  selectors,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+} from '@playwright/test';
 import type { Account } from '../api/AccountClient';
 import { env } from '../config/env';
 import { LoginPage } from '../pages/LoginPage';
@@ -12,6 +17,9 @@ export async function createAuthenticatedStorageState(
   account: Account,
   contextOptions: BrowserContextOptions = {},
 ): Promise<StorageState> {
+  // This helper creates its own context, outside the test runner's `context`
+  // fixture that normally applies the configured test ID attribute.
+  selectors.setTestIdAttribute('data-qa');
   const context = await browser.newContext({ baseURL: env.uiBaseUrl, ...contextOptions });
   try {
     const page = await context.newPage();
