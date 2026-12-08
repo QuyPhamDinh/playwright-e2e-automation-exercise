@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Account } from '../api/AccountClient';
 
-export function buildAccount(): Account {
+export function buildAccount(overrides: Partial<Account> = {}): Account {
   const email = `qa-${randomUUID()}@example.com`;
 
   return {
@@ -22,5 +22,6 @@ export function buildAccount(): Account {
     state: 'California',
     city: 'Los Angeles',
     mobile_number: '2025550142',
+    ...overrides,
   };
 }

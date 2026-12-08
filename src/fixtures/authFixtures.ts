@@ -1,5 +1,5 @@
 import {
-  expect,
+  mergeTests,
   type BrowserContext,
   type BrowserContextOptions,
   type Page,
@@ -9,7 +9,8 @@ import { AccountClient, AccountCreationError, type Account } from '../api/Accoun
 import { env } from '../config/env';
 import { buildAccount } from '../data/accountFactory';
 import { pageFixtures } from './pageFixtures';
-import { blockThirdPartyAds } from '../utils/network';
+import { apiClientFixtures } from './apiClientFixtures';
+import { createAuthenticatedStorageState } from '../utils/auth';
 
 type AuthTestFixtures = {
   account: Account;
@@ -43,7 +44,9 @@ function getContextOptions(projectUse: WorkerInfo['project']['use']): BrowserCon
   };
 }
 
-export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixtures>({
+const authenticatedFixtures = mergeTests(apiClientFixtures, pageFixtures);
+
+export const authFixtures = authenticatedFixtures.extend<AuthTestFixtures, AuthWorkerFixtures>({
   account: async ({ workerAccount }, use) => use(workerAccount),
 
   storageState: async ({ authenticatedStorageState }, use) => {
@@ -127,31 +130,13 @@ export const authFixtures = pageFixtures.extend<AuthTestFixtures, AuthWorkerFixt
 
   authenticatedStorageState: [
     async ({ browser, workerAccount }, use, workerInfo) => {
-      const context = await browser.newContext(getContextOptions(workerInfo.project.use));
-
-      try {
-        const page = await context.newPage();
-        await blockThirdPartyAds(page);
-        await page.goto('/login', { waitUntil: 'domcontentloaded' });
-        await page.locator('[data-qa="login-email"]').fill(workerAccount.email);
-        await page.locator('[data-qa="login-password"]').fill(workerAccount.password);
-        const [loginResponse] = await Promise.all([
-          page.waitForResponse(
-            (response) =>
-              response.url().includes('/login') && response.request().method() === 'POST',
-          ),
-          page.locator('[data-qa="login-button"]').click(),
-        ]);
-        if (loginResponse.status() >= 400) {
-          throw new Error(`Worker account login failed with HTTP ${loginResponse.status()}`);
-        }
-
-        const loggedInAs = page.locator('a').filter({ hasText: 'Logged in as' });
-        await expect(loggedInAs).toContainText(`Logged in as ${workerAccount.name}`);
-        await use(await context.storageState());
-      } finally {
-        await context.close();
-      }
+      await use(
+        await createAuthenticatedStorageState(
+          browser,
+          workerAccount,
+          getContextOptions(workerInfo.project.use),
+        ),
+      );
     },
     { scope: 'worker' },
   ],
