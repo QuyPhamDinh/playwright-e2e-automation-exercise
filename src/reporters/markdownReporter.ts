@@ -31,6 +31,11 @@ type AxeSummaryRow = {
   nodeCount: number;
 };
 
+type ReporterWarning = {
+  attachmentName: string;
+  error: string;
+};
+
 const ANSI_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
 function stripAnsi(value: string): string {
@@ -41,12 +46,21 @@ function escapeCell(value: string): string {
   return value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 }
 
-function readJsonAttachment<T>(attachment: TestResult['attachments'][number]): T | undefined {
-  const raw = attachment.body ?? (attachment.path ? readFileSync(attachment.path) : undefined);
-  if (!raw) {
+function readJsonAttachment<T>(
+  attachment: TestResult['attachments'][number],
+  onWarning: (warning: ReporterWarning) => void,
+): T | undefined {
+  try {
+    const raw = attachment.body ?? (attachment.path ? readFileSync(attachment.path) : undefined);
+    if (!raw) {
+      return undefined;
+    }
+    return JSON.parse(raw.toString('utf8')) as T;
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    onWarning({ attachmentName: attachment.name, error: message });
     return undefined;
   }
-  return JSON.parse(raw.toString('utf8')) as T;
 }
 
 function percentile(sorted: number[], p: number): number {
@@ -62,6 +76,7 @@ export default class MarkdownReporter implements Reporter {
   private readonly failures: FailureEntry[] = [];
   private readonly timingsByOperation = new Map<string, ApiTiming[]>();
   private readonly axeByRule = new Map<string, AxeSummaryRow>();
+  private readonly warnings: ReporterWarning[] = [];
 
   constructor(options: MarkdownReporterOptions = {}) {
     this.outputFile = options.outputFile ?? 'playwright-report/summary.md';
@@ -77,6 +92,7 @@ export default class MarkdownReporter implements Reporter {
     this.failures.length = 0;
     this.timingsByOperation.clear();
     this.axeByRule.clear();
+    this.warnings.length = 0;
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
@@ -103,14 +119,19 @@ export default class MarkdownReporter implements Reporter {
 
     for (const attachment of result.attachments) {
       if (attachment.name === 'api-timings.json') {
-        const items = readJsonAttachment<ApiTiming[]>(attachment) ?? [];
+        const items =
+          readJsonAttachment<ApiTiming[]>(attachment, (warning) => this.warnings.push(warning)) ??
+          [];
         for (const item of items) {
           const timings = this.timingsByOperation.get(item.operation) ?? [];
           timings.push(item);
           this.timingsByOperation.set(item.operation, timings);
         }
       } else if (attachment.name === 'axe-violations.json' && isFinalAttempt) {
-        const items = readJsonAttachment<AxeAttachmentItem[]>(attachment) ?? [];
+        const items =
+          readJsonAttachment<AxeAttachmentItem[]>(attachment, (warning) =>
+            this.warnings.push(warning),
+          ) ?? [];
         for (const violation of items) {
           const key = `${violation.impact ?? 'unknown'}:${violation.id}`;
           const existing = this.axeByRule.get(key) ?? {
@@ -146,6 +167,18 @@ export default class MarkdownReporter implements Reporter {
         ...this.failures.map(
           (failure) =>
             `| ${escapeCell(failure.project)} | ${escapeCell(failure.title)} | ${failure.retries} | ${escapeCell(failure.message)} |`,
+        ),
+        '',
+      );
+    }
+
+    if (this.warnings.length > 0) {
+      lines.push(
+        '### Report Warnings',
+        '',
+        ...this.warnings.map(
+          (warning) =>
+            `- Could not read \`${escapeCell(warning.attachmentName)}\`: ${escapeCell(warning.error)}`,
         ),
         '',
       );

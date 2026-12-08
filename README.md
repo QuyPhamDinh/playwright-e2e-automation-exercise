@@ -141,12 +141,12 @@ The shard count defaults to two and can be changed with the repository variable
 use the pinned `mcr.microsoft.com/playwright:v1.65.0-noble` image and merge
 blob reports into one HTML report. Failed-test diagnostics are retained.
 
-Accessibility runs separately as an advisory audit on full-suite workflow events.
-Its serious and critical assertions remain unchanged and findings are
-available in the separate `accessibility-report` artifact, but the
-workflow-level audit is non-blocking. A successful workflow therefore does
-not establish accessibility compliance. Local `npm test` and Jenkins' `all`
-suite runs accessibility separately as advisory; Jenkins also offers `pr`,
+Accessibility runs as a blocking job on pull requests and full-suite workflow
+events. The tests compare serious and critical findings against the
+page-specific node baseline in `tests/a11y/known-violations.json`; new affected
+nodes fail the job. Findings remain available in the `accessibility-report`
+artifact. Local `npm test` and Jenkins' `all` suite run accessibility too;
+Jenkins also offers `pr`,
 `smoke`, `api`, `ui`, `a11y`, and `visual` suite choices. Its `TEST_SHARD`
 parameter accepts an index/count value such as `1/4`, and `pr` runs the same
 API plus tagged browser checks as GitHub pull requests.
@@ -157,7 +157,7 @@ different product data, validate its IDs, names, and prices against
 `GET /api/productsList` or load the catalog from that endpoint before relying on
 it for assertions. Split API, browser, and visual jobs when suite growth makes
 their runtime materially different; the current suite is small enough to use
-one sharded functional job plus the separate advisory accessibility job.
+one sharded functional job plus the separate accessibility job.
 
 The API request and response fields used by the account fixture are documented
 by [Automation Exercise's API list](https://automationexercise.com/api_list).
