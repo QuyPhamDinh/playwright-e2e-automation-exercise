@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { catalog, type CatalogProduct } from '../data/catalog';
+import { AddedToCartModal } from './AddedToCartModal';
 import { BasePage } from './BasePage';
 
 export class ProductsPage extends BasePage {
@@ -7,7 +8,7 @@ export class ProductsPage extends BasePage {
   readonly productCards: Locator;
   readonly firstProductCard: Locator;
   readonly firstProductInfo: Locator;
-  readonly addedToCartDialog: Locator;
+  readonly addedToCartModal: AddedToCartModal;
 
   constructor(page: Page) {
     super(page);
@@ -15,7 +16,7 @@ export class ProductsPage extends BasePage {
     this.productCards = page.locator('.product-image-wrapper');
     this.firstProductCard = this.productCards.first();
     this.firstProductInfo = this.firstProductCard.locator('.productinfo');
-    this.addedToCartDialog = this.page.locator('#cartModal');
+    this.addedToCartModal = new AddedToCartModal(page);
   }
 
   async goto(): Promise<void> {
@@ -29,7 +30,7 @@ export class ProductsPage extends BasePage {
   }
 
   async openProduct(product: CatalogProduct): Promise<void> {
-    const productCard = this.productCards.filter({ hasText: product.name });
+    const productCard = this.productCard(product);
     const productLink = productCard.locator(`a[href="/product_details/${product.id}"]`);
     await expect(productLink).toHaveCount(1);
     await expect(productLink).toContainText('View Product');
@@ -38,10 +39,15 @@ export class ProductsPage extends BasePage {
   }
 
   async addToCart(product: CatalogProduct): Promise<void> {
-    const productCard = this.productCards.filter({ hasText: product.name });
+    const productCard = this.productCard(product);
     const addToCartButton = productCard.locator('.productinfo a.add-to-cart');
     await expect(productCard).toHaveCount(1);
     await expect(addToCartButton).toBeVisible();
     await addToCartButton.click();
+  }
+
+  private productCard(product: CatalogProduct): Locator {
+    const productLink = this.page.locator(`a[href="/product_details/${product.id}"]`);
+    return this.productCards.filter({ has: productLink });
   }
 }

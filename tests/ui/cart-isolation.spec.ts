@@ -8,7 +8,7 @@ import { buildAccount } from '../../src/data/accountFactory';
 import { catalog } from '../../src/data/catalog';
 import { env } from '../../src/config/env';
 import { CartPage } from '../../src/pages/CartPage';
-import { LoginPage } from '../../src/pages/LoginPage';
+import { createAuthenticatedStorageState } from '../../src/utils/auth';
 import { blockThirdPartyAds } from '../../src/utils/network';
 import { seedCart } from '../../src/utils/cart';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
@@ -39,24 +39,6 @@ async function createAccount(client: AccountClient, account: Account): Promise<v
       }
     }
     throw createError;
-  }
-}
-
-async function createAuthenticatedStorageState(
-  browser: Browser,
-  account: Account,
-): Promise<StorageState> {
-  const context = await browser.newContext({ baseURL: env.uiBaseUrl });
-  try {
-    const page = await context.newPage();
-    await blockThirdPartyAds(page);
-    const loginPage = new LoginPage(page);
-    await loginPage.goto();
-    await loginPage.login(account.email, account.password);
-    await loginPage.expectLoggedInAs(account.name);
-    return await context.storageState();
-  } finally {
-    await context.close();
   }
 }
 
@@ -152,7 +134,7 @@ test.describe('Cart isolation', { tag: ['@ui', '@smoke', '@regression'] }, () =>
     apiClient,
   }, testInfo) => {
     test.setTimeout(60_000);
-    const accountB: Account = { ...buildAccount(), name: 'Cart User B' };
+    const accountB = buildAccount({ name: 'Cart User B' });
     let accountBCreated = false;
     let testFailed = false;
     const contexts: BrowserContext[] = [];

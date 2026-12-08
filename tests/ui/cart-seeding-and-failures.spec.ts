@@ -21,7 +21,7 @@ test.describe('Cart seeding and failure modes', { tag: ['@ui', '@smoke', '@regre
     await productsPage.addToCart(catalog.blueTop);
 
     expect((await failedAddResponse).status()).toBe(500);
-    await expect(productsPage.addedToCartDialog).toBeHidden();
+    await productsPage.addedToCartModal.expectHidden();
 
     await cartPage.goto();
     await cartPage.expectEmpty();
