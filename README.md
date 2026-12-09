@@ -134,9 +134,10 @@ application findings, not suppressed or treated as automation failures.
 ## CI
 
 `.github/workflows/playwright.yml` runs type checking, then runs the API suite
-and tagged smoke checks on pull requests. Pushes to `main`, scheduled runs, and
-manual dispatch run the full API, Chromium, cross-browser, and visual suites.
-The shard count defaults to two and can be changed with the repository variable
+in its own job alongside sharded tagged browser smoke checks on pull requests.
+Pushes to `main`, scheduled runs, and manual dispatch run the full API suite and
+sharded Chromium, cross-browser, and visual suites. The shard count defaults
+to two and can be changed with the repository variable
 `PLAYWRIGHT_SHARDS`, set to a contiguous JSON list such as `[1,2,3,4]`. Shards
 use the pinned `mcr.microsoft.com/playwright:v1.65.0-noble` image and merge
 blob reports into one HTML report. Failed-test diagnostics are retained.
@@ -151,13 +152,14 @@ Jenkins also offers `pr`,
 parameter accepts an index/count value such as `1/4`, and `pr` runs the same
 API plus tagged browser checks as GitHub pull requests.
 
-The catalog in `src/data/catalog.ts` is currently a small, static fixture for
-the default Automation Exercise catalog. When targeting environments with
-different product data, validate its IDs, names, and prices against
-`GET /api/productsList` or load the catalog from that endpoint before relying on
-it for assertions. Split API, browser, and visual jobs when suite growth makes
-their runtime materially different; the current suite is small enough to use
-one sharded functional job plus the separate accessibility job.
+The catalog in `src/data/catalog.ts` is a small, static fixture. The API suite
+validates its IDs, names, and prices against `GET /api/productsList` at the
+configured `API_BASE_URL`; configure that URL for the same environment as
+`UI_BASE_URL` when running against another deployment. The API job runs
+separately from sharded browser and visual jobs so API test growth does not skew
+browser shard duration. Tests using `authenticatedTest` must preserve the
+worker account and session; auth-mutating tests use `test` with per-test
+`accountState`, as described above.
 
 The API request and response fields used by the account fixture are documented
 by [Automation Exercise's API list](https://automationexercise.com/api_list).
