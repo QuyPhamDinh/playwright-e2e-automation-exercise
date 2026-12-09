@@ -12,7 +12,9 @@ type ApiClientFixtures = {
 };
 
 export const apiClientFixtures = base.extend<ApiClientFixtures>({
-  apiTimings: async (_fixtures, use, testInfo) => {
+  // Playwright requires fixture callbacks to destructure their first argument.
+  // eslint-disable-next-line no-empty-pattern
+  apiTimings: async ({}, use, testInfo) => {
     const timings: ApiTiming[] = [];
     await use(timings);
     if (timings.length > 0) {
