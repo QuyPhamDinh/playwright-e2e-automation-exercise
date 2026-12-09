@@ -16,12 +16,20 @@ export const apiClientFixtures = base.extend<ApiClientFixtures>({
   // eslint-disable-next-line no-empty-pattern
   apiTimings: async ({}, use, testInfo) => {
     const timings: ApiTiming[] = [];
-    await use(timings);
-    if (timings.length > 0) {
-      await testInfo.attach('api-timings.json', {
-        body: JSON.stringify(timings),
-        contentType: 'application/json',
-      });
+    try {
+      await use(timings);
+    } finally {
+      if (timings.length > 0) {
+        try {
+          await testInfo.attach('api-timings.json', {
+            body: JSON.stringify(timings),
+            contentType: 'application/json',
+          });
+        } catch (error: unknown) {
+          const reportError = error instanceof Error ? error : new Error(String(error));
+          console.error(`API timings report failed: ${reportError.message}`);
+        }
+      }
     }
   },
 
